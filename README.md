@@ -17,7 +17,7 @@ It is the harness behind the benchmark data on [vpsgauge.com](https://vpsgauge.c
 | Disk, 4K 70/30 mix | fio | same, `rwmixread=70` | `fio4kMixedIops` |
 | Network up/down | iperf3 | 4 streams, 10 s each way | `networkUpMbps`, `networkDownMbps` |
 
-It also records the CPU model, vCPU count, RAM, virtualization type (`systemd-detect-virt`) and kernel version.
+It also records the CPU model, vCPU count, RAM, virtualization type (`systemd-detect-virt`, `none` on bare metal), kernel version, the filesystem the disk test ran on and the fio engine used.
 
 The network test only runs if you pass `--iperf-host`. Without it, both network fields are `0`.
 
@@ -25,11 +25,11 @@ The network test only runs if you pass `--iperf-host`. Without it, both network 
 
 - **Run time:** about 3 to 4 minutes (about 1 minute with `--quick`).
 - **Load:** 100 % on every core for about 60 seconds, plus heavy disk I/O for 90 seconds. Use a fresh or idle instance, not a busy production server.
-- **Disk:** writes a temporary 1 GiB file in a `mktemp -d` directory under `/tmp`. It is deleted at the end, including when the script fails or you press Ctrl+C.
+- **Disk:** writes a temporary 1 GiB file in a `mktemp -d` directory under `$TMPDIR` (default `/var/tmp`). It is deleted at the end, including when the script fails or you press Ctrl+C. If that directory is on a tmpfs (as `/tmp` is on Fedora and Arch), the script stops, because fio would measure RAM instead of the disk; point `TMPDIR` at a directory on the real disk.
 - **Installs nothing by default.** If a tool is missing, it stops and tells you what to install. With `--install-deps` (root only) it installs `sysbench fio iperf3 jq` through apt, dnf or apk.
 - **Sends nothing anywhere.** The result is printed to stdout and, with `--output`, written to a file. The only network traffic is the optional iperf3 test against the host you choose. Sharing a result is a manual step (see below).
 
-Requirements: Bash, `sysbench`, `fio`, `jq`, `awk`, and `iperf3` for the network test. Tested on Debian and Ubuntu; other distributions should work if the tools are installed.
+Requirements: Bash, `sysbench`, `fio`, `jq`, `awk`, and `iperf3` for the network test. Works on Debian, Ubuntu and Fedora; other distributions should work if the tools are installed.
 
 ## Run it
 
@@ -39,7 +39,8 @@ Read it first, then run it:
 git clone https://github.com/Cheelax/vps-bench.git
 cd vps-bench
 less vps-bench.sh
-sudo apt install -y sysbench fio jq iperf3
+sudo apt install -y sysbench fio jq iperf3    # Debian / Ubuntu
+sudo dnf install -y sysbench fio jq iperf3    # Fedora
 ./vps-bench.sh --plan-id hetzner-cx22 --provider hetzner --region eu-fsn1 --output result.json
 ```
 
@@ -78,8 +79,8 @@ One JSON object per run. The format is described by [`schema/benchmark-result.sc
   "provider": "hetzner",
   "region": "eu-fsn1",
   "runDateUtc": "2026-12-06T10:00:00Z",
-  "harnessVersion": "1.0.0",
-  "hostInfo": { "cpuModel": "...", "vcpuDetected": 2, "ramMbDetected": 3820, "virtualization": "kvm", "kernel": "..." },
+  "harnessVersion": "1.1.0",
+  "hostInfo": { "cpuModel": "...", "vcpuDetected": 2, "ramMbDetected": 3820, "virtualization": "kvm", "kernel": "...", "testFilesystem": "ext4", "fioEngine": "libaio" },
   "metrics": {
     "sysbenchCpu1T": 0, "sysbenchCpuMT": 0, "sysbenchMemMiBs": 0,
     "fio4kRandReadIops": 0, "fio4kRandWriteIops": 0, "fio4kMixedIops": 0,
@@ -102,7 +103,7 @@ Please run without `--quick`, on an otherwise idle instance, and say whether the
 ## Limits
 
 - One run is a snapshot. Shared-vCPU plans can vary a lot by host and time of day; several runs tell you more than one.
-- fio falls back to the `psync` engine when `libaio` is not available, which gives lower IOPS. The engine is not recorded in the output yet.
+- fio falls back to the `psync` engine when `libaio` is not available, which gives lower IOPS. Check `hostInfo.fioEngine` before comparing disk numbers.
 - sysbench versions differ between distributions, so CPU scores are best compared between runs on the same OS release.
 
 ## License

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# vps-bench — reproducible VPS benchmark harness (v1.0.0)
+# vps-bench — reproducible VPS benchmark harness (v1.1.0)
 # Source: https://github.com/Cheelax/vps-bench
 # Methodology: https://vpsgauge.com/methodology
 #
@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-HARNESS_VERSION="1.0.0"
+HARNESS_VERSION="1.1.0"
 PLAN_ID="custom-vps"
 PROVIDER="unknown"
 REGION="unknown"
@@ -37,7 +37,7 @@ WORKDIR=""
 
 usage() {
   cat <<'EOF'
-vps-bench v1.0.0 (https://github.com/Cheelax/vps-bench)
+vps-bench v1.1.0 (https://github.com/Cheelax/vps-bench)
 
 Options:
   --plan-id <id>        Catalog plan ID (e.g. hetzner-cx22, do-basic-4gb)
@@ -49,6 +49,9 @@ Options:
   --install-deps        Install sysbench, fio, iperf3, jq via apt/dnf/apk (needs root)
   --quick               Shorten CPU & fio durations to 10s (for sanity checks only)
   -h, --help            Show this help message
+
+The fio test file goes in ${TMPDIR:-/var/tmp}. It must be on the disk you want
+to measure, not a tmpfs: set TMPDIR to another directory if needed.
 EOF
 }
 
@@ -130,7 +133,15 @@ read_cpu_stat() {
 
 check_deps
 
-WORKDIR="$(mktemp -d /tmp/vps-bench.XXXXXX)"
+WORKDIR="$(mktemp -d "${TMPDIR:-/var/tmp}/vps-bench.XXXXXX")"
+TEST_FS="$(findmnt -no FSTYPE --target "${WORKDIR}" 2>/dev/null || stat -f -c %T "${WORKDIR}" 2>/dev/null || true)"
+TEST_FS="${TEST_FS:-unknown}"
+# On tmpfs (default /tmp on Fedora and Arch) fio would measure RAM, not the disk.
+if [[ "$TEST_FS" == "tmpfs" || "$TEST_FS" == "ramfs" ]]; then
+  log "ERROR: ${WORKDIR} is on ${TEST_FS}, so the disk test would measure RAM."
+  log "Point TMPDIR at a directory on the real disk, e.g. TMPDIR=/var/tmp or TMPDIR=\$HOME."
+  exit 1
+fi
 RUN_DATE_UTC="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
 # --- 1. Host Metadata ---
@@ -140,10 +151,12 @@ if [[ -z "$CPU_MODEL" ]]; then
 fi
 VCPU_COUNT="$(nproc 2>/dev/null || echo 1)"
 RAM_MB="$(awk '/MemTotal/ {printf "%d", $2 / 1024}' /proc/meminfo 2>/dev/null || echo 0)"
-VIRT_TYPE="$(systemd-detect-virt 2>/dev/null || echo "unknown")"
+# systemd-detect-virt prints "none" and exits 1 on bare metal.
+VIRT_TYPE="$(systemd-detect-virt 2>/dev/null)" || true
+VIRT_TYPE="${VIRT_TYPE:-unknown}"
 KERNEL_VER="$(uname -r)"
 
-log "Host: ${CPU_MODEL} (${VCPU_COUNT} vCPU, ${RAM_MB} MB RAM, virt=${VIRT_TYPE})"
+log "Host: ${CPU_MODEL} (${VCPU_COUNT} vCPU, ${RAM_MB} MB RAM, virt=${VIRT_TYPE}, test fs=${TEST_FS})"
 
 # --- 2. Sysbench CPU Single-Core ---
 log "Running Sysbench CPU 1-thread (${DURATION_CPU}s)..."
@@ -230,6 +243,8 @@ RESULT_JSON="$(jq -n \
   --argjson ramMbDetected "$RAM_MB" \
   --arg virtualization "$VIRT_TYPE" \
   --arg kernel "$KERNEL_VER" \
+  --arg testFilesystem "$TEST_FS" \
+  --arg fioEngine "$FIO_ENGINE" \
   --argjson sysbenchCpu1T "$SB_1T_EPS" \
   --argjson sysbenchCpuMT "$SB_MT_EPS" \
   --argjson sysbenchMemMiBs "$SB_MEM_MIBS" \
@@ -250,7 +265,9 @@ RESULT_JSON="$(jq -n \
       vcpuDetected: $vcpuDetected,
       ramMbDetected: $ramMbDetected,
       virtualization: $virtualization,
-      kernel: $kernel
+      kernel: $kernel,
+      testFilesystem: $testFilesystem,
+      fioEngine: $fioEngine
     },
     metrics: {
       sysbenchCpu1T: $sysbenchCpu1T,

@@ -21,7 +21,9 @@
         "vcpuDetected": { "type": "integer", "minimum": 1 },
         "ramMbDetected": { "type": "integer", "minimum": 0 },
         "virtualization": { "type": "string", "description": "Output of systemd-detect-virt (kvm, xen, none, unknown...)" },
-        "kernel": { "type": "string" }
+        "kernel": { "type": "string" },
+        "testFilesystem": { "type": "string", "description": "Filesystem holding the fio test file (findmnt FSTYPE, e.g. ext4, xfs, btrfs). Added in 1.1.0." },
+        "fioEngine": { "type": "string", "enum": ["libaio", "psync"], "description": "fio I/O engine used; psync gives lower IOPS than libaio. Added in 1.1.0." }
       }
     },
     "metrics": {
