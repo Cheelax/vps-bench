@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# vps-bench — reproducible VPS benchmark harness (v1.1.0)
+# vps-bench — reproducible VPS benchmark harness (v1.2.0)
 # Source: https://github.com/Cheelax/vps-bench
 # Methodology: https://vpsgauge.com/methodology
 #
@@ -9,7 +9,7 @@
 #   2. Sysbench CPU Multi-Core (events/sec, all vCPUs, 30s) + CPU Steal %
 #   3. Sysbench Memory Bandwidth (MiB/sec, 1M block, 10G total)
 #   4. fio 4K Random Read / Write / 70-30 Mixed IOPS (direct=1, iodepth=64)
-#   5. Network Throughput (iperf3, only if you pass --iperf-host; otherwise 0)
+#   5. Network Throughput (iperf3, only if you pass --iperf-host; otherwise null)
 #
 # Prints one JSON object matching schema/benchmark-result.schema.json.
 # Nothing is uploaded anywhere: the only outbound traffic is the optional
@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-HARNESS_VERSION="1.1.0"
+HARNESS_VERSION="1.2.0"
 PLAN_ID="custom-vps"
 PROVIDER="unknown"
 REGION="unknown"
@@ -37,7 +37,7 @@ WORKDIR=""
 
 usage() {
   cat <<'EOF'
-vps-bench v1.1.0 (https://github.com/Cheelax/vps-bench)
+vps-bench v1.2.0 (https://github.com/Cheelax/vps-bench)
 
 Options:
   --plan-id <id>        Catalog plan ID (e.g. hetzner-cx22, do-basic-4gb)
@@ -214,9 +214,10 @@ FIO_MIX_IOPS="$(echo "$FIO_MIX_JSON" | jq -r '(.jobs[0].read.iops + .jobs[0].wri
 
 rm -f "${FIO_FILE}"
 
-# --- 6. Network Throughput (iperf3 if configured, otherwise 0) ---
-NET_DOWN_MBPS="0"
-NET_UP_MBPS="0"
+# --- 6. Network Throughput (iperf3 if configured, otherwise null) ---
+# null = not measured (no --iperf-host, iperf3 missing or the test failed)
+NET_DOWN_MBPS="null"
+NET_UP_MBPS="null"
 
 if [[ -n "$IPERF_HOST" ]] && command -v iperf3 >/dev/null 2>&1; then
   log "Running iperf3 upload test against ${IPERF_HOST}:${IPERF_PORT}..."

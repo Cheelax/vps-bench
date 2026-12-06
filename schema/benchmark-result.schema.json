@@ -37,8 +37,8 @@
         "fio4kRandReadIops": { "type": "integer", "minimum": 0 },
         "fio4kRandWriteIops": { "type": "integer", "minimum": 0 },
         "fio4kMixedIops": { "type": "integer", "minimum": 0, "description": "70/30 read/write mix, read + write IOPS" },
-        "networkDownMbps": { "type": "integer", "minimum": 0, "description": "0 when no --iperf-host was given" },
-        "networkUpMbps": { "type": "integer", "minimum": 0, "description": "0 when no --iperf-host was given" },
+        "networkDownMbps": { "type": ["integer", "null"], "minimum": 0, "description": "null when not measured (no --iperf-host). Harness 1.0.0 and 1.1.0 wrote 0 instead." },
+        "networkUpMbps": { "type": ["integer", "null"], "minimum": 0, "description": "null when not measured (no --iperf-host). Harness 1.0.0 and 1.1.0 wrote 0 instead." },
         "cpuStealPct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Steal ticks / total ticks during the multi-core run" }
       }
     }

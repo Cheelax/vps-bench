@@ -19,7 +19,7 @@ It is the harness behind the benchmark data on [vpsgauge.com](https://vpsgauge.c
 
 It also records the CPU model, vCPU count, RAM, virtualization type (`systemd-detect-virt`, `none` on bare metal), kernel version, the filesystem the disk test ran on and the fio engine used.
 
-The network test only runs if you pass `--iperf-host`. Without it, both network fields are `0`.
+The network test only runs if you pass `--iperf-host`. Without it, both network fields are `null` (not measured). Versions 1.0.0 and 1.1.0 wrote `0` there; treat a `0` from those versions as not measured.
 
 ## What it does to your machine
 
@@ -79,12 +79,12 @@ One JSON object per run. The format is described by [`schema/benchmark-result.sc
   "provider": "hetzner",
   "region": "eu-fsn1",
   "runDateUtc": "2026-12-06T10:00:00Z",
-  "harnessVersion": "1.1.0",
+  "harnessVersion": "1.2.0",
   "hostInfo": { "cpuModel": "...", "vcpuDetected": 2, "ramMbDetected": 3820, "virtualization": "kvm", "kernel": "...", "testFilesystem": "ext4", "fioEngine": "libaio" },
   "metrics": {
     "sysbenchCpu1T": 0, "sysbenchCpuMT": 0, "sysbenchMemMiBs": 0,
     "fio4kRandReadIops": 0, "fio4kRandWriteIops": 0, "fio4kMixedIops": 0,
-    "networkDownMbps": 0, "networkUpMbps": 0, "cpuStealPct": 0
+    "networkDownMbps": null, "networkUpMbps": null, "cpuStealPct": 0
   }
 }
 ```
