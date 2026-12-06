@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Cheelax/vps-bench/main/schema/benchmark-result.schema.json",
+  "title": "vps-bench result",
+  "description": "One run of vps-bench.sh on one VPS.",
+  "type": "object",
+  "required": ["planId", "provider", "region", "runDateUtc", "harnessVersion", "hostInfo", "metrics"],
+  "additionalProperties": false,
+  "properties": {
+    "planId": { "type": "string", "description": "Plan identifier, e.g. hetzner-cx22" },
+    "provider": { "type": "string", "description": "Provider slug, e.g. hetzner" },
+    "region": { "type": "string", "description": "Datacenter region code, e.g. eu-fsn1" },
+    "runDateUtc": { "type": "string", "format": "date-time" },
+    "harnessVersion": { "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$" },
+    "hostInfo": {
+      "type": "object",
+      "required": ["cpuModel", "vcpuDetected", "ramMbDetected", "virtualization", "kernel"],
+      "additionalProperties": false,
+      "properties": {
+        "cpuModel": { "type": "string" },
+        "vcpuDetected": { "type": "integer", "minimum": 1 },
+        "ramMbDetected": { "type": "integer", "minimum": 0 },
+        "virtualization": { "type": "string", "description": "Output of systemd-detect-virt (kvm, xen, none, unknown...)" },
+        "kernel": { "type": "string" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "required": ["sysbenchCpu1T", "sysbenchCpuMT", "sysbenchMemMiBs", "fio4kRandReadIops", "fio4kRandWriteIops", "fio4kMixedIops", "networkDownMbps", "networkUpMbps", "cpuStealPct"],
+      "additionalProperties": false,
+      "properties": {
+        "sysbenchCpu1T": { "type": "number", "minimum": 0, "description": "sysbench cpu events/sec, 1 thread" },
+        "sysbenchCpuMT": { "type": "number", "minimum": 0, "description": "sysbench cpu events/sec, one thread per vCPU" },
+        "sysbenchMemMiBs": { "type": "number", "minimum": 0, "description": "sysbench memory MiB/sec, 1M blocks" },
+        "fio4kRandReadIops": { "type": "integer", "minimum": 0 },
+        "fio4kRandWriteIops": { "type": "integer", "minimum": 0 },
+        "fio4kMixedIops": { "type": "integer", "minimum": 0, "description": "70/30 read/write mix, read + write IOPS" },
+        "networkDownMbps": { "type": "integer", "minimum": 0, "description": "0 when no --iperf-host was given" },
+        "networkUpMbps": { "type": "integer", "minimum": 0, "description": "0 when no --iperf-host was given" },
+        "cpuStealPct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Steal ticks / total ticks during the multi-core run" }
+      }
+    }
+  }
+}

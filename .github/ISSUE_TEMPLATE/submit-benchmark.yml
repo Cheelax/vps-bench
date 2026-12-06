@@ -1,0 +1,47 @@
+name: Submit a benchmark result
+description: Share the JSON output of vps-bench.sh from a VPS you ran it on.
+title: "[result] <provider> <plan> <region>"
+labels: ["benchmark-result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for running vps-bench. Paste the JSON exactly as the script printed it.
+        Please run it on an otherwise idle instance, without `--quick`.
+  - type: input
+    id: plan
+    attributes:
+      label: Provider and plan
+      description: As listed on the provider's pricing page.
+      placeholder: Hetzner CX22
+    validations:
+      required: true
+  - type: input
+    id: price
+    attributes:
+      label: Monthly price and currency
+      placeholder: 4.51 EUR
+    validations:
+      required: false
+  - type: textarea
+    id: result
+    attributes:
+      label: JSON output
+      description: The full JSON object printed by vps-bench.sh.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything unusual (shared vs dedicated vCPU, time of day, iperf3 server used).
+    validations:
+      required: false
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Publication
+      options:
+        - label: I agree this result can be published (for example on vpsgauge.com) under the repository's MIT license.
+          required: true
